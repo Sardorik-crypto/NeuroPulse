@@ -1,32 +1,61 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Activity,
   Brain,
   Moon,
   Sun,
   Zap,
-  Wind,
   Play,
   Pause,
   RotateCcw,
   CheckCircle2,
+  Shield,
   Plus,
   Pencil,
   Trash2,
-  Shield,
-  LayoutDashboard,
-  Sparkles,
+  Search,
+  BarChart3,
   Clock,
-  TrendingUp,
-  BookOpen,
-  X,
+  Sparkles,
   ArrowRight,
-  HeartPulse,
-  BatteryCharging,
+  Globe,
+  Sliders,
+  BookOpen,
+  Users,
+  X,
   Check,
+  TrendingUp,
+  Coffee,
+  BatteryCharging,
   Award,
-  Menu
+  ChevronRight,
+  HeartPulse,
+  Wind,
+  Menu,
+  LayoutDashboard,
+  Mail,
+  KeyRound,
+  LogIn,
+  UserPlus,
+  LogOut,
+  Lock,
+  MessageSquare,
+  Send,
+  Bot,
+  User,
+  Settings,
+  AlertCircle,
 } from 'lucide-react';
+
+// Email администратора, которому разрешен вход в админ-панель
+const ADMIN_EMAIL = 'ruzikulovashaxida@gmail.com';
+
+// Опционально: вставьте ваши ключи для настоящей отправки писем через EmailJS (https://www.emailjs.com/)
+// и ключ Gemini API для живых ответов AI без ручного ввода в интерфейсе:
+const EMAILJS_SERVICE_ID = '';
+const EMAILJS_TEMPLATE_ID = '';
+const EMAILJS_PUBLIC_KEY = '';
+const DEFAULT_GEMINI_API_KEY = '';
 
 // ============================================================================
 // ПОЛНЫЙ СЛОВАРЬ ПЕРЕВОДОВ (RU / O'Z)
@@ -40,11 +69,66 @@ const TRANSLATIONS = {
       checkin: 'Чек-ин 30с',
       reaction: 'Тест фокуса',
       practices: 'Практики',
+      ai: 'AI-помощник',
       analytics: 'Аналитика',
       science: 'База знаний',
       pricing: 'Тарифы',
       admin: 'Админ-панель',
       clientMode: 'Сайт / Приложение',
+      login: 'Войти',
+      signup: 'Регистрация',
+      logout: 'Выйти',
+    },
+    ai: {
+      sectionBadge: 'Интеллектуальный триаж и поддержка 24/7',
+      title: 'AI-ассистент восстановления и самочувствия',
+      subtitle:
+        'Опишите, что у вас болит или какой дискомфорт вы чувствуете (голова, глаза, шея, спина, тревога, бессонница) — AI проанализирует симптомы и предложит безопасный план действий.',
+      disclaimer:
+        'AI-ассистент не заменяет врача. При острой боли, высокой температуре или опасных симптомах немедленно обратитесь к специалисту.',
+      placeholder: 'Например: болит голова в висках после 6 часов за ноутбуком, глаза устали...',
+      sendBtn: 'Отправить',
+      thinking: 'AI анализирует ваши симптомы...',
+      quickPromptsTitle: 'Быстрые вопросы:',
+      quickPrompts: [
+        'Болит голова и давит на виски от экрана',
+        'Затекла шея и тянет поясницу от сидячей работы',
+        'Трудно уснуть, в голове крутятся мысли',
+        'Сильная усталость и тревога в груди',
+      ],
+      welcomeMsg:
+        'Здравствуйте! Я ваш AI-помощник NeuroPulse. Расскажите, что именно вас беспокоит — где болит, когда начался дискомфорт или какой уровень усталости. Я подберу рекомендации и подходящую практику.',
+      apiKeyBtn: 'API-ключ AI',
+      apiKeyTitle: 'Подключить настоящий Gemini API',
+      apiKeyPlaceholder: 'Вставьте ваш Gemini API Key (AIza...)',
+      apiKeyHint:
+        'С ключом ответы генерируются моделью Gemini в реальном времени. Без ключа работает встроенный умный режим.',
+      saveKey: 'Сохранить',
+      clearChat: 'Очистить чат',
+    },
+    auth: {
+      loginTitle: 'Вход в NeuroPulse',
+      signupTitle: 'Регистрация аккаунта',
+      verifyTitle: 'Подтверждение Email',
+      subtitle: 'Введите email для входа или регистрации. Доступ в админ-панель открыт только администратору.',
+      emailLabel: 'Электронная почта',
+      emailPlaceholder: 'name@example.com',
+      nameLabel: 'Ваше имя',
+      namePlaceholder: 'Например, Шахида',
+      sendCodeBtn: 'Отправить код на почту',
+      codeSentInfo: 'Мы отправили 6-значный код верификации на почту:',
+      codeLabel: 'Код верификации (6 цифр)',
+      verifyBtn: 'Подтвердить и войти',
+      resendCode: 'Отправить код повторно',
+      changeEmail: 'Изменить email',
+      invalidEmail: 'Введите корректный email адрес.',
+      invalidCode: 'Неверный код верификации. Попробуйте еще раз.',
+      adminOnlyError: 'Доступ запрещен! В админ-панель можно войти только под email: ruzikulovashaxida@gmail.com',
+      loginSuccess: 'Вы успешно вошли в аккаунт!',
+      logoutSuccess: 'Вы вышли из аккаунта.',
+      demoCodeBanner: 'Демо-режим (EmailJS не настроен). Ваш код верификации:',
+      realCodeSentBanner: 'Настоящий код верификации отправлен на вашу почту!',
+      sendingCode: 'Отправляем код...',
     },
     hero: {
       badge: 'Без дорогих браслетов • Научные микропротоколы 3–7 мин',
@@ -308,11 +392,66 @@ const TRANSLATIONS = {
       checkin: 'Chek-in 30s',
       reaction: 'Fokus testi',
       practices: 'Amaliyotlar',
+      ai: 'AI-yordamchi',
       analytics: 'Analitika',
       science: 'Bilimlar bazasi',
       pricing: 'Tariflar',
       admin: 'Admin-panel',
       clientMode: 'Sayt / Ilova',
+      login: 'Kirish',
+      signup: 'Ro‘yxatdan o‘tish',
+      logout: 'Chiqish',
+    },
+    ai: {
+      sectionBadge: 'Intellektual tahlil va 24/7 yordam',
+      title: 'Tiklanish va salomatlik bo‘yicha AI-yordamchi',
+      subtitle:
+        'Qayeringiz og‘riyapti yoki qanday noqulaylik sezyapsiz (bosh, ko‘z, bo‘yin, bel, xavotir, uyqusizlik) — AI simptomlarni tahlil qilib, xavfsiz harakatlar rejasini taklif qiladi.',
+      disclaimer:
+        'AI-yordamchi shifokor o‘rnini bosmaydi. Kuchli og‘riq, yuqori harorat yoki xavfli alomatlarda darhol shifokorga murojaat qiling.',
+      placeholder: 'Masalan: noutbukda 6 soat ishlagandan keyin boshim og‘riyapti, ko‘zim charchadi...',
+      sendBtn: 'Yuborish',
+      thinking: 'AI alomatlaringizni tahlil qilmoqda...',
+      quickPromptsTitle: 'Tezkor savollar:',
+      quickPrompts: [
+        'Ekrandan boshim og‘riyapti va ko‘zim charchadi',
+        'O‘tirib ishlashdan bo‘yin va belim qotib qoldi',
+        'Uxlab qolish qiyin, fikrlar to‘xtamayapti',
+        'Kuchli charchoq va ko‘krakda xavotir bor',
+      ],
+      welcomeMsg:
+        'Assalomu alaykum! Men sizning NeuroPulse AI-yordamchingizman. Sizni aynan nima bezovta qilayotganini yozing — qayeringiz og‘riyapti yoki qanday charchoq sezyapsiz. Men tavsiyalar va mos amaliyotni tanlab beraman.',
+      apiKeyBtn: 'AI API-kalit',
+      apiKeyTitle: 'Haqiqiy Gemini API ni ulash',
+      apiKeyPlaceholder: 'Gemini API kalitingizni kiriting (AIza...)',
+      apiKeyHint:
+        'Kalit bilan javoblar real vaqt rejimida Gemini modeli orqali beriladi. Kalitsiz ichki aqlli rejim ishlaydi.',
+      saveKey: 'Saqlash',
+      clearChat: 'Chatni tozalash',
+    },
+    auth: {
+      loginTitle: 'NeuroPulse-ga kirish',
+      signupTitle: 'Ro‘yxatdan o‘tish',
+      verifyTitle: 'Emailni tasdiqlash',
+      subtitle: 'Kirish yoki ro‘yxatdan o‘tish uchun emailni kiriting. Admin-panelga faqat administrator kira oladi.',
+      emailLabel: 'Elektron pochta',
+      emailPlaceholder: 'name@example.com',
+      nameLabel: 'Ismingiz',
+      namePlaceholder: 'Masalan, Shaxida',
+      sendCodeBtn: 'Pochtaga kod yuborish',
+      codeSentInfo: '6 xonali tasdiqlash kodini quyidagi manzilga yubordik:',
+      codeLabel: 'Tasdiqlash kodi (6 ta raqam)',
+      verifyBtn: 'Tasdiqlash va kirish',
+      resendCode: 'Kodni qayta yuborish',
+      changeEmail: 'Emailni o‘zgartirish',
+      invalidEmail: 'To‘g‘ri email manzilini kiriting.',
+      invalidCode: 'Tasdiqlash kodi noto‘g‘ri. Qaytadan urinib ko‘ring.',
+      adminOnlyError: 'Ruxsat yo‘q! Admin-panelga faqat ruzikulovashaxida@gmail.com emaili bilan kirish mumkin',
+      loginSuccess: 'Akkauntga muvaffaqiyatli kirdingiz!',
+      logoutSuccess: 'Akkauntdan chiqdingiz.',
+      demoCodeBanner: 'Demo-rejim (EmailJS ulanmagan). Tasdiqlash kodingiz:',
+      realCodeSentBanner: 'Haqiqiy tasdiqlash kodi pochtangizga yuborildi!',
+      sendingCode: 'Kod yuborilmoqda...',
     },
     hero: {
       badge: 'Qimmat bilaguzuklarsiz • 3–7 daqiqalik ilmiy mikroprotokollar',
@@ -744,9 +883,6 @@ const WEEKLY_DATA = [
   { dayIdx: 6, recovery: 84, load: 48, practiced: true },
 ];
 
-// ============================================================================
-// ГЛАВНЫЙ КОМПОНЕНТ ПРИЛОЖЕНИЯ
-// ============================================================================
 export default function App() {
   const [lang, setLang] = useState('ru');
   const t = TRANSLATIONS[lang];
@@ -754,60 +890,147 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const navigateTo = (page) => {
-    setCurrentPage(page);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Toast
+  const [toast, setToast] = useState(null);
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 4000);
   };
 
+  // Основные данные
   const [practices, setPractices] = useState(INITIAL_PRACTICES);
   const [articles, setArticles] = useState(INITIAL_ARTICLES);
   const [checkins, setCheckins] = useState(INITIAL_CHECKINS);
   const [leads, setLeads] = useState(INITIAL_LEADS);
 
-  const [toast, setToast] = useState(null);
-  const showToast = (message) => {
-    setToast(message);
-    setTimeout(() => {
-      setToast((prev) => (prev === message ? null : prev));
-    }, 3600);
+  // Авторизация
+  const [currentUser, setCurrentUser] = useState(null);
+  const [authMode, setAuthMode] = useState('login');
+  const [authStep, setAuthStep] = useState('form');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [verificationInput, setVerificationInput] = useState('');
+  const [generatedCode, setGeneratedCode] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [isSendingCode, setIsSendingCode] = useState(false);
+
+  const isAdmin = currentUser?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  const navigateTo = (page) => {
+    if (page === 'admin' && !isAdmin) {
+      showToast(t.auth.adminOnlyError);
+      return;
+    }
+    setCurrentPage(page);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const latestCheckin = checkins[0] || INITIAL_CHECKINS[0];
-  const currentRecoveryIndex = latestCheckin.recoveryIndex;
+  const handleSendVerificationCode = async (e) => {
+    if (e) e.preventDefault();
+    const cleanedEmail = authEmail.trim().toLowerCase();
+    if (!cleanedEmail || !cleanedEmail.includes('@') || !cleanedEmail.includes('.')) {
+      setAuthError(t.auth.invalidEmail);
+      return;
+    }
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setIsSendingCode(true);
+    setAuthError('');
 
-  // 30-секундный чек-ин
+    try {
+      if (EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY) {
+        const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            service_id: EMAILJS_SERVICE_ID,
+            template_id: EMAILJS_TEMPLATE_ID,
+            user_id: EMAILJS_PUBLIC_KEY,
+            template_params: {
+              to_email: cleanedEmail,
+              to_name: authName.trim() || cleanedEmail.split('@')[0],
+              verification_code: code,
+            },
+          }),
+        });
+        if (!res.ok) throw new Error('EmailJS failed');
+        setGeneratedCode(code);
+        setAuthStep('verify');
+        setVerificationInput('');
+        showToast(t.auth.realCodeSentBanner);
+      } else {
+        setGeneratedCode(code);
+        setAuthStep('verify');
+        setVerificationInput('');
+        showToast(`${t.auth.demoCodeBanner} ${code}`);
+      }
+    } catch (err) {
+      setGeneratedCode(code);
+      setAuthStep('verify');
+      setVerificationInput('');
+      showToast(`${t.auth.demoCodeBanner} ${code}`);
+    } finally {
+      setIsSendingCode(false);
+    }
+  };
+
+  const handleVerifyCode = (e) => {
+    e.preventDefault();
+    if (verificationInput.trim() !== generatedCode) {
+      setAuthError(t.auth.invalidCode);
+      return;
+    }
+    const cleanedEmail = authEmail.trim().toLowerCase();
+    setCurrentUser({
+      email: cleanedEmail,
+      name: authName.trim() || cleanedEmail.split('@')[0],
+      isAdmin: cleanedEmail === ADMIN_EMAIL.toLowerCase(),
+    });
+    setAuthError('');
+    setAuthStep('form');
+    setVerificationInput('');
+    showToast(t.auth.loginSuccess);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentPage('home');
+    setAuthStep('form');
+    showToast(t.auth.logoutSuccess);
+  };
+
+  // Чек-ин
   const [checkinForm, setCheckinForm] = useState({
     timeOfDay: 'afternoon',
-    sleepHours: 7,
+    sleepHours: 7.0,
     sleepQuality: 4,
-    cognitiveLoad: 4,
+    cognitiveLoad: 3,
     stressLevel: 3,
   });
   const [checkinResult, setCheckinResult] = useState(null);
 
+  const latestCheckin = checkins[0] || INITIAL_CHECKINS[0];
+  const currentRecoveryIndex = latestCheckin.recoveryIndex;
+  const avgIndex = useMemo(() => {
+    if (!checkins.length) return 0;
+    return Math.round(checkins.reduce((acc, c) => acc + c.recoveryIndex, 0) / checkins.length);
+  }, [checkins]);
+
   const handleCheckinSubmit = (e) => {
     e.preventDefault();
-    const { timeOfDay, sleepHours, sleepQuality, cognitiveLoad, stressLevel } = checkinForm;
-
-    const sleepScore = Math.min(100, (sleepHours / 8) * 60 + sleepQuality * 8);
-    const strainPenalty = (cognitiveLoad - 1) * 7 + (stressLevel - 1) * 8;
-    const recoveryIndex = Math.max(18, Math.min(98, Math.round(sleepScore - strainPenalty + 15)));
+    const sleepScore = Math.min(100, (checkinForm.sleepHours / 8) * 60 + checkinForm.sleepQuality * 8);
+    const loadPenalty = checkinForm.cognitiveLoad * 6 + checkinForm.stressLevel * 6;
+    const recoveryIndex = Math.max(15, Math.min(98, Math.round(sleepScore + (60 - loadPenalty) * 0.5)));
 
     let recommendedCategory = 'overload';
-    if (timeOfDay === 'evening') {
-      recommendedCategory = 'evening';
-    } else if (stressLevel >= 4) {
-      recommendedCategory = 'stress';
-    } else if (sleepHours < 6.5 || sleepQuality <= 2) {
-      recommendedCategory = 'sleep_debt';
-    } else {
-      recommendedCategory = 'overload';
-    }
+    if (checkinForm.timeOfDay === 'evening') recommendedCategory = 'evening';
+    else if (checkinForm.stressLevel >= 4) recommendedCategory = 'stress';
+    else if (checkinForm.sleepHours < 6.5) recommendedCategory = 'sleep_debt';
 
-    const activePool = practices.filter((p) => p.active);
     const matchedPractice =
-      activePool.find((p) => p.category === recommendedCategory) || activePool[0] || practices[0];
+      practices.find((p) => p.active && p.category === recommendedCategory) ||
+      practices.find((p) => p.active) ||
+      practices[0];
 
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now
@@ -815,69 +1038,64 @@ export default function App() {
       .toString()
       .padStart(2, '0')}`;
 
-    const newEntry = {
+    const entry = {
       id: 'c_' + Date.now(),
-      timeOfDay,
-      sleepHours,
-      sleepQuality,
-      cognitiveLoad,
-      stressLevel,
+      ...checkinForm,
       recoveryIndex,
       recommendedCategory,
-      timestamp: lang === 'ru' ? `Только что, ${timeStr}` : `Hozirgina, ${timeStr}`,
+      timestamp: lang === 'ru' ? `Сегодня, ${timeStr}` : `Bugun, ${timeStr}`,
     };
 
-    setCheckins((prev) => [newEntry, ...prev]);
-    setCheckinResult({
-      recoveryIndex,
-      recommendedCategory,
-      practice: matchedPractice,
-    });
+    setCheckins((prev) => [entry, ...prev]);
+    setCheckinResult({ recoveryIndex, recommendedCategory, practice: matchedPractice });
     showToast(t.checkin.savedToast);
   };
 
-  // 15-секундный тест скорости реакции
+  // Тест реакции
   const [reactionState, setReactionState] = useState('idle');
   const [reactionRounds, setReactionRounds] = useState([]);
-  const [greenTimestamp, setGreenTimestamp] = useState(0);
+  const reactionStartRef = useRef(0);
   const reactionTimerRef = useRef(null);
-
-  const scheduleNextReactionRound = () => {
-    setReactionState('waiting');
-    const delay = 1100 + Math.floor(Math.random() * 1700);
-    reactionTimerRef.current = setTimeout(() => {
-      setGreenTimestamp(performance.now());
-      setReactionState('ready');
-    }, delay);
-  };
-
-  const startReactionTest = () => {
-    clearTimeout(reactionTimerRef.current);
-    setReactionRounds([]);
-    scheduleNextReactionRound();
-  };
-
-  const handleReactionPadClick = () => {
-    if (reactionState === 'waiting') {
-      clearTimeout(reactionTimerRef.current);
-      setReactionState('early');
-    } else if (reactionState === 'early') {
-      scheduleNextReactionRound();
-    } else if (reactionState === 'ready') {
-      const diff = Math.round(performance.now() - greenTimestamp);
-      const updated = [...reactionRounds, diff];
-      setReactionRounds(updated);
-      if (updated.length >= 5) {
-        setReactionState('done');
-      } else {
-        scheduleNextReactionRound();
-      }
-    }
-  };
 
   useEffect(() => {
     return () => clearTimeout(reactionTimerRef.current);
   }, []);
+
+  const scheduleReactionGo = () => {
+    setReactionState('waiting');
+    const delay = 1200 + Math.random() * 2200;
+    reactionTimerRef.current = setTimeout(() => {
+      reactionStartRef.current = performance.now();
+      setReactionState('ready');
+    }, delay);
+  };
+
+  const handleReactionPadClick = () => {
+    if (reactionState === 'idle' || reactionState === 'done') {
+      setReactionRounds([]);
+      scheduleReactionGo();
+      return;
+    }
+    if (reactionState === 'waiting') {
+      clearTimeout(reactionTimerRef.current);
+      setReactionState('early');
+      return;
+    }
+    if (reactionState === 'early') {
+      scheduleReactionGo();
+      return;
+    }
+    if (reactionState === 'ready') {
+      const diff = Math.round(performance.now() - reactionStartRef.current);
+      const next = [...reactionRounds, diff];
+      setReactionRounds(next);
+      if (next.length >= 5) {
+        setReactionState('done');
+      } else {
+        scheduleReactionGo();
+      }
+    }
+  };
 
   const avgReactionMs = useMemo(() => {
     if (!reactionRounds.length) return 0;
@@ -934,13 +1152,119 @@ export default function App() {
     }
   }, [activeSessionPractice, elapsedSec, t]);
 
-  // Форма заявки на тариф
-  const [leadForm, setLeadForm] = useState({
-    name: '',
-    contact: '',
-    plan: 'NeuroPulse Pro',
-  });
+  // AI-ассистент
+  const [aiApiKey, setAiApiKey] = useState(DEFAULT_GEMINI_API_KEY);
+  const [aiSettingsOpen, setAiSettingsOpen] = useState(false);
+  const [aiInput, setAiInput] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiMessages, setAiMessages] = useState([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      text: TRANSLATIONS.ru.ai.welcomeMsg,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    },
+  ]);
 
+  const buildLocalAiReply = (query) => {
+    const q = query.toLowerCase();
+    if (lang === 'uz') {
+      if (q.includes('bosh') || q.includes('ko‘z') || q.includes('koz') || q.includes('ekran')) {
+        return 'Ekrandan bosh og‘rig‘i va ko‘z charchog‘i ko‘pincha ko‘rish po‘stlog‘i zo‘riqishi hamda suvsizlanishdan kelib chiqadi.\n\n1. Hozir 1 stakan iliq suv iching va monitor yorug‘ligini pasaytiring.\n2. «Ko‘rishni panoramali yoyish» amaliyotini 3 daqiqa bajaring (derazadan uzoqqa qarang).\n3. Agar og‘riq 24 soatdan ortiq davom etsa yoki ko‘ngil aynishi bo‘lsa, shifokorga murojaat qiling.';
+      }
+      if (q.includes('bo‘yin') || q.includes('boyin') || q.includes('bel') || q.includes('yelka')) {
+        return 'O‘tirib ishlashdan bo‘yin va bel mushaklarining qotishi qon aylanishi sekinlashishidan dalolat beradi.\n\n1. Har 45 daqiqada 2 daqiqa o‘rningizdan turib yuring.\n2. Yelkangizni sekin orqaga 10 marta aylantiring.\n3. «Mikro-NSDR» amaliyoti orqali mushaklarni bo‘shashtiring.';
+      }
+      if (q.includes('uyqu') || q.includes('uxla') || q.includes('fikr')) {
+        return 'Uyqudan oldingi tinimsiz fikrlar kortizol yuqoriligini bildiradi.\n\n1. Ertangi 3 ta asosiy vazifani qog‘ozga yozib qo‘ying.\n2. Ekranlardan 30 daqiqa oldin uzoqlashing.\n3. «4-7-8 kechki tinchlanish» nafas amaliyotini 4–6 sikl bajaring.';
+      }
+      return 'Holatingizni tushundim. Hozirgi noqulaylikni kamaytirish uchun:\n\n1. Chuqur va sekin nafas olishni (4 soniya nafas olish — 6 soniya chiqarish) 2–3 daqiqa bajaring.\n2. Bir stakan suv iching va yelkalaringizni bo‘shashtiring.\n3. Batafsilroq yozing: og‘riq qachon boshlandi va kuchliligi 1 dan 10 gacha necha ball?';
+    }
+    if (q.includes('голов') || q.includes('виск') || q.includes('глаз') || q.includes('экран')) {
+      return 'Головная боль и давление в висках от экрана чаще всего связаны со спазмом глазодвигательных мышц и переутомлением.\n\n1. Выпейте стакан воды и снизьте яркость экрана.\n2. Сделайте 3-минутную «Панорамную расфокусировку зрения» (переведите взгляд вдаль за окно).\n3. Если боль резкая, усиливается или сопровождается тошнотой/температурой — обратитесь к врачу.';
+    }
+    if (q.includes('ше') || q.includes('спин') || q.includes('поясниц') || q.includes('плеч')) {
+      return 'Тянущее ощущение в шее и пояснице от сидячей работы указывает на статическое перенапряжение мышц.\n\n1. Встаньте и сделайте лёгкую разминку плеч (10 медленных кругов назад).\n2. Избегайте резких движений шеей — достаточно мягкого наклона на выдохе.\n3. Запустите практику «Микро-NSDR» на 5 минут, чтобы снять мышечный зажим.';
+    }
+    if (q.includes('уснуть') || q.includes('сон') || q.includes('бессон') || q.includes('мысл')) {
+      return 'Когда вечером в голове крутятся мысли, нервной системе трудно перейти в парасимпатический режим.\n\n1. Выгрузите 3 главные мысли/задачи на завтра на бумагу.\n2. Приглушите свет и уберите телефон.\n3. Выполните протокол «Вечернее торможение 4-7-8» (длинный выдох замедляет пульс).';
+    }
+    if (q.includes('тревог') || q.includes('стресс') || q.includes('груд') || q.includes('паник')) {
+      return 'При тревоге и сжатии в груди эффективнее всего сначала успокоить тело через дыхание.\n\n1. Выполните 3 минуты «Физиологического вздоха» (двойной вдох носом + длинный выдох ртом).\n2. Почувствуйте опору стоп о пол и расслабьте челюсть.\n3. При сильной боли в груди, одышке или головокружении немедленно обратитесь за медицинской помощью.';
+    }
+    return 'Спасибо, что описали своё состояние. Чтобы безопасно снизить дискомфорт:\n\n1. Сделайте короткую паузу от экрана и выпейте немного воды.\n2. Выполните 2–3 минуты спокойного дыхания с удлинённым выдохом (4 сек вдох — 6 сек выдох).\n3. Уточните, где именно болит, как давно это началось и насколько сильный дискомфорт (от 1 до 10)?';
+  };
+
+  const handleSendAiMessage = async (customText) => {
+    const textToSend = (typeof customText === 'string' ? customText : aiInput).trim();
+    if (!textToSend || aiLoading) return;
+
+    const userMsg = {
+      id: 'u_' + Date.now(),
+      role: 'user',
+      text: textToSend,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setAiMessages((prev) => [...prev, userMsg]);
+    setAiInput('');
+    setAiLoading(true);
+
+    try {
+      let replyText = '';
+      if (aiApiKey.trim()) {
+        const systemPrompt =
+          lang === 'uz'
+            ? 'Siz NeuroPulse tibbiy-wellness AI yordamchisisiz. Foydalanuvchi qayeri og‘riyotganini yoki noqulayligini yozadi. Xavfsiz, aniq va qisqa amaliy tavsiyalar bering, kerak bo‘lsa shifokorga murojaat qilishni eslating. O‘zbek tilida javob bering.'
+            : 'Ты AI-помощник по восстановлению и самочувствию NeuroPulse. Пользователь пишет, что у него болит или какой дискомфорт он чувствует. Давай безопасные, понятные и практичные рекомендации, при опасных симптомах советуй обратиться к врачу. Отвечай на русском языке.';
+
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+            aiApiKey.trim()
+          )}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                { role: 'user', parts: [{ text: `${systemPrompt}\n\nСообщение пользователя: ${textToSend}` }] },
+              ],
+            }),
+          }
+        );
+        const data = await response.json();
+        replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || buildLocalAiReply(textToSend);
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        replyText = buildLocalAiReply(textToSend);
+      }
+
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: 'a_' + Date.now(),
+          role: 'assistant',
+          text: replyText,
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } catch (error) {
+      setAiMessages((prev) => [
+        ...prev,
+        {
+          id: 'a_' + Date.now(),
+          role: 'assistant',
+          text: buildLocalAiReply(textToSend),
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  // Заявки на тарифы
+  const [leadForm, setLeadForm] = useState({ name: '', contact: '', plan: 'NeuroPulse Pro' });
   const handleLeadSubmit = (e) => {
     e.preventDefault();
     if (!leadForm.name.trim() || !leadForm.contact.trim()) return;
@@ -1033,7 +1357,6 @@ export default function App() {
       },
       active: Boolean(practiceDraft.active),
     };
-
     if (editingPractice) {
       setPractices((prev) => prev.map((p) => (p.id === editingPractice.id ? payload : p)));
     } else {
@@ -1069,15 +1392,7 @@ export default function App() {
 
   const openCreateArticle = () => {
     setEditingArticle(null);
-    setArticleDraft({
-      tagRu: '',
-      tagUz: '',
-      titleRu: '',
-      titleUz: '',
-      descRu: '',
-      descUz: '',
-      readTime: 3,
-    });
+    setArticleDraft({ tagRu: '', tagUz: '', titleRu: '', titleUz: '', descRu: '', descUz: '', readTime: 3 });
     setArticleModalOpen(true);
   };
 
@@ -1099,15 +1414,14 @@ export default function App() {
     e.preventDefault();
     const payload = {
       id: editingArticle ? editingArticle.id : 'a_' + Date.now(),
-      tagRu: articleDraft.tagRu.trim() || 'Нейронаука',
-      tagUz: articleDraft.tagUz.trim() || 'Neyrofan',
-      titleRu: articleDraft.titleRu.trim() || 'Новая статья',
-      titleUz: articleDraft.titleUz.trim() || 'Yangi maqola',
+      tagRu: articleDraft.tagRu.trim() || 'Нейробиология',
+      tagUz: articleDraft.tagUz.trim() || 'Neyrobiologiya',
+      titleRu: articleDraft.titleRu.trim(),
+      titleUz: articleDraft.titleUz.trim(),
       descRu: articleDraft.descRu.trim(),
       descUz: articleDraft.descUz.trim(),
       readTime: Math.max(1, Number(articleDraft.readTime) || 3),
     };
-
     if (editingArticle) {
       setArticles((prev) => prev.map((a) => (a.id === editingArticle.id ? payload : a)));
     } else {
@@ -1126,7 +1440,6 @@ export default function App() {
     }
     setArticles((prev) => prev.filter((a) => a.id !== id));
     setConfirmDeleteId(null);
-    showToast(lang === 'ru' ? 'Статья удалена' : 'Maqola o‘chirildi');
   };
 
   const cycleLeadStatus = (id) => {
@@ -1134,38 +1447,21 @@ export default function App() {
     setLeads((prev) =>
       prev.map((l) => {
         if (l.id !== id) return l;
-        const nextIdx = (order.indexOf(l.status) + 1) % order.length;
-        return { ...l, status: order[nextIdx] };
+        const nextStatus = order[(order.indexOf(l.status) + 1) % order.length];
+        return { ...l, status: nextStatus };
       })
     );
   };
 
-  const deleteLead = (id) => {
-    setLeads((prev) => prev.filter((l) => l.id !== id));
-    showToast(lang === 'ru' ? 'Заявка удалена' : 'Ariza o‘chirildi');
-  };
-
-  const deleteCheckinLog = (id) => {
-    setCheckins((prev) => prev.filter((c) => c.id !== id));
-    showToast(lang === 'ru' ? 'Запись чек-ина удалена' : 'Chek-in yozuvi o‘chirildi');
-  };
-
-  const filteredPractices = useMemo(() => {
-    const visible = practices.filter((p) => p.active);
-    if (practiceFilter === 'all') return visible;
-    return visible.filter((p) => p.category === practiceFilter);
-  }, [practices, practiceFilter]);
-
-  const avgIndex = useMemo(() => {
-    if (!checkins.length) return 0;
-    return Math.round(checkins.reduce((acc, c) => acc + c.recoveryIndex, 0) / checkins.length);
-  }, [checkins]);
+  const deleteLead = (id) => setLeads((prev) => prev.filter((l) => l.id !== id));
+  const deleteCheckinLog = (id) => setCheckins((prev) => prev.filter((c) => c.id !== id));
 
   const navItems = [
     { id: 'home', label: t.nav.overview },
     { id: 'checkin', label: t.nav.checkin },
     { id: 'reaction', label: t.nav.reaction },
     { id: 'practices', label: t.nav.practices },
+    { id: 'ai', label: t.nav.ai },
     { id: 'analytics', label: t.nav.analytics },
     { id: 'science', label: t.nav.science },
     { id: 'pricing', label: t.nav.pricing },
@@ -1182,16 +1478,226 @@ export default function App() {
     practices.find((p) => p.active) ||
     practices[0];
 
+  const filteredPractices = practices.filter(
+    (p) => p.active && (practiceFilter === 'all' || p.category === practiceFilter)
+  );
+
+  // ============================================================================
+  // ЭКРАН ВХОДА / РЕГИСТРАЦИИ (ДО ОСНОВНОГО САЙТА)
+  // ============================================================================
+  if (!currentUser) {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#070b14] px-4 py-10 text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-cyan-500/15 blur-[120px]" />
+          <div className="absolute top-1/3 right-0 h-96 w-96 rounded-full bg-indigo-500/15 blur-[130px]" />
+          <div className="absolute bottom-0 left-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-[120px]" />
+        </div>
+
+        {toast && (
+          <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-slate-900/95 px-5 py-3.5 text-sm font-medium text-emerald-200 shadow-2xl backdrop-blur-xl">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+            <span>{toast}</span>
+          </div>
+        )}
+
+        <div className="absolute right-5 top-5 z-20 flex items-center rounded-xl border border-white/10 bg-white/5 p-0.5 backdrop-blur-md">
+          <button
+            onClick={() => setLang('ru')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              lang === 'ru' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            RU
+          </button>
+          <button
+            onClick={() => setLang('uz')}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              lang === 'uz' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
+            }`}
+          >
+            O‘Z
+          </button>
+        </div>
+
+        <div className="relative z-10 mb-7 flex flex-col items-center text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 shadow-xl shadow-cyan-500/25">
+            <Brain className="h-7 w-7" />
+          </div>
+          <div className="mt-3 flex items-center gap-2">
+            <span className="text-2xl font-bold tracking-tight text-white">{t.brandName}</span>
+            <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
+              MVP
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-slate-400">{t.brandTagline}</p>
+        </div>
+
+        <div className="relative z-10 w-full max-w-md rounded-3xl border border-white/15 bg-[#0c1322]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
+          <div>
+            <h1 className="text-xl font-bold text-white">
+              {authStep === 'verify'
+                ? t.auth.verifyTitle
+                : authMode === 'login'
+                ? t.auth.loginTitle
+                : t.auth.signupTitle}
+            </h1>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">{t.auth.subtitle}</p>
+          </div>
+
+          {authStep === 'form' && (
+            <div className="mt-5 flex rounded-xl border border-white/10 bg-black/30 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                }}
+                className={`flex-1 rounded-lg py-2 text-xs font-semibold transition ${
+                  authMode === 'login' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {t.nav.login}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('signup');
+                  setAuthError('');
+                }}
+                className={`flex-1 rounded-lg py-2 text-xs font-semibold transition ${
+                  authMode === 'signup' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {t.nav.signup}
+              </button>
+            </div>
+          )}
+
+          {authError && (
+            <div className="mt-4 rounded-xl border border-rose-400/30 bg-rose-500/15 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+              {authError}
+            </div>
+          )}
+
+          {authStep === 'form' ? (
+            <form onSubmit={handleSendVerificationCode} className="mt-5 space-y-4">
+              {authMode === 'signup' && (
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                    {t.auth.nameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={authName}
+                    onChange={(e) => setAuthName(e.target.value)}
+                    placeholder={t.auth.namePlaceholder}
+                    className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  {t.auth.emailLabel}
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder={t.auth.emailPlaceholder}
+                    className="w-full rounded-xl border border-white/10 bg-black/30 py-3 pl-10 pr-4 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSendingCode}
+                className="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110 disabled:opacity-60"
+              >
+                {isSendingCode ? t.auth.sendingCode : t.auth.sendCodeBtn}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyCode} className="mt-5 space-y-4">
+              <div className="rounded-xl border border-cyan-400/25 bg-cyan-400/10 p-3.5 text-xs text-cyan-100">
+                <p>
+                  {t.auth.codeSentInfo} <strong className="text-white">{authEmail}</strong>
+                </p>
+                {!(EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && EMAILJS_PUBLIC_KEY) && (
+                  <p className="mt-2 font-mono text-xs text-emerald-300">
+                    {t.auth.demoCodeBanner} <span className="font-bold text-white">{generatedCode}</span>
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-slate-300">
+                  {t.auth.codeLabel}
+                </label>
+                <div className="relative">
+                  <KeyRound className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    maxLength={6}
+                    value={verificationInput}
+                    onChange={(e) => setVerificationInput(e.target.value.replace(/\D/g, ''))}
+                    placeholder="123456"
+                    className="w-full rounded-xl border border-white/10 bg-black/30 py-3 pl-10 pr-4 text-center font-mono text-lg tracking-widest text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full rounded-2xl bg-emerald-400 py-3 text-sm font-bold text-slate-950 hover:brightness-110"
+              >
+                {t.auth.verifyBtn}
+              </button>
+
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <button
+                  type="button"
+                  onClick={() => handleSendVerificationCode()}
+                  className="hover:text-cyan-300"
+                >
+                  {t.auth.resendCode}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthStep('form');
+                    setAuthError('');
+                  }}
+                  className="hover:text-white"
+                >
+                  {t.auth.changeEmail}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // ОСНОВНОЙ САЙТ (ПОСЛЕ ВХОДА)
+  // ============================================================================
   return (
     <div className="min-h-screen bg-[#070b14] text-slate-100 selection:bg-cyan-500/30 selection:text-cyan-200">
-      {/* Декоративное свечение фона */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-cyan-500/10 blur-[120px]" />
         <div className="absolute top-1/3 right-0 h-96 w-96 rounded-full bg-indigo-500/10 blur-[130px]" />
         <div className="absolute bottom-0 left-0 h-80 w-80 rounded-full bg-emerald-500/10 blur-[120px]" />
       </div>
 
-      {/* Toast уведомление */}
       {toast && (
         <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-slate-900/95 px-5 py-3.5 text-sm font-medium text-emerald-200 shadow-2xl backdrop-blur-xl">
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
@@ -1199,48 +1705,45 @@ export default function App() {
         </div>
       )}
 
-      {/* Навигационная шапка */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/80 backdrop-blur-xl">
+      {/* Шапка */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <button
             onClick={() => navigateTo('home')}
             className="flex items-center gap-3 text-left transition hover:opacity-90"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20">
               <Brain className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-bold tracking-tight text-white">{t.brandName}</span>
-                <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-cyan-300">
+                <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
                   MVP
                 </span>
               </div>
-              <p className="hidden text-xs text-slate-400 sm:block">{t.brandTagline}</p>
+              <p className="hidden text-[11px] text-slate-400 sm:block">{t.brandTagline}</p>
             </div>
           </button>
 
-          {/* Десктопная навигация по страницам */}
-          <nav className="hidden items-center gap-1 lg:flex">
-            {navItems.map((item) => {
-              const active = currentPage === item.id;
-              return (
+          {currentPage !== 'admin' && (
+            <nav className="hidden items-center gap-1 lg:flex">
+              {navItems.map((item) => (
                 <button
                   key={item.id}
                   onClick={() => navigateTo(item.id)}
-                  className={`rounded-xl px-3 py-2 text-xs font-medium transition ${
-                    active
-                      ? 'bg-white/10 text-cyan-300 shadow-inner'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    currentPage === item.id
+                      ? 'border border-cyan-400/30 bg-cyan-400/15 text-cyan-200'
+                      : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
                   }`}
                 >
                   {item.label}
                 </button>
-              );
-            })}
-          </nav>
+              ))}
+            </nav>
+          )}
 
-          {/* Переключатель языка + Админ-панель + Мобильное меню */}
           <div className="flex items-center gap-2">
             <div className="flex items-center rounded-xl border border-white/10 bg-white/5 p-0.5">
               <button
@@ -1261,13 +1764,30 @@ export default function App() {
               </button>
             </div>
 
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="max-w-[140px] truncate rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200">
+                {currentUser.name}
+              </span>
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-1 rounded-xl border border-rose-400/30 bg-rose-400/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-400/20"
+                title={t.nav.logout}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden xl:inline">{t.nav.logout}</span>
+              </button>
+            </div>
+
             <button
               onClick={() => navigateTo(currentPage === 'admin' ? 'home' : 'admin')}
               className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                 currentPage === 'admin'
                   ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
-                  : 'border-white/15 bg-white/5 text-white hover:border-cyan-400/40 hover:bg-white/10'
+                  : isAdmin
+                  ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-200 hover:bg-cyan-400/20'
+                  : 'border-white/15 bg-white/5 text-slate-300 hover:border-cyan-400/40 hover:bg-white/10'
               }`}
+              title={isAdmin ? t.nav.admin : t.auth.adminOnlyError}
             >
               {currentPage === 'admin' ? (
                 <>
@@ -1276,7 +1796,11 @@ export default function App() {
                 </>
               ) : (
                 <>
-                  <Shield className="h-3.5 w-3.5 text-cyan-300" />
+                  {isAdmin ? (
+                    <Shield className="h-3.5 w-3.5 text-cyan-300" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5 text-slate-400" />
+                  )}
                   <span className="hidden sm:inline">{t.nav.admin}</span>
                 </>
               )}
@@ -1292,7 +1816,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Мобильная навигация */}
         {mobileMenuOpen && (
           <div className="border-t border-white/10 bg-[#070b14]/95 px-4 py-3 lg:hidden">
             <div className="grid grid-cols-2 gap-2">
@@ -1302,7 +1825,7 @@ export default function App() {
                   onClick={() => navigateTo(item.id)}
                   className={`rounded-xl px-3 py-2.5 text-left text-xs font-medium transition ${
                     currentPage === item.id
-                      ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
+                      ? 'border border-cyan-400/30 bg-cyan-400/15 text-cyan-300'
                       : 'bg-white/5 text-slate-300 hover:bg-white/10'
                   }`}
                 >
@@ -1314,9 +1837,9 @@ export default function App() {
         )}
       </header>
 
-      {/* ОСНОВНОЙ КОНТЕНТ ПО СТРАНИЦАМ */}
+      {/* СТРАНИЦЫ */}
       <main key={currentPage} className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-14">
-        {/* СТРАНИЦА 1: HOME */}
+        {/* HOME */}
         {currentPage === 'home' && (
           <div className="space-y-12">
             <section className="grid items-center gap-10 lg:grid-cols-12">
@@ -1325,15 +1848,12 @@ export default function App() {
                   <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
                   <span>{t.hero.badge}</span>
                 </div>
-
                 <h1 className="text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl lg:leading-[1.12]">
                   {t.hero.title}
                 </h1>
-
                 <p className="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
                   {t.hero.subtitle}
                 </p>
-
                 <div className="flex flex-wrap gap-3 pt-1">
                   <button
                     onClick={() => navigateTo('checkin')}
@@ -1366,21 +1886,18 @@ export default function App() {
                         : t.hero.liveIndexStatusLow}
                     </span>
                   </div>
-
                   <div className="mt-5 flex items-end gap-3">
                     <span className="text-6xl font-extrabold tracking-tight text-white">
                       {currentRecoveryIndex}
                     </span>
                     <span className="pb-2 text-lg font-medium text-slate-400">/ 100</span>
                   </div>
-
                   <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-white/10">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-indigo-400 transition-all duration-700"
                       style={{ width: `${currentRecoveryIndex}%` }}
                     />
                   </div>
-
                   <div className="mt-6 grid grid-cols-2 gap-3">
                     <div className="rounded-2xl border border-white/10 bg-black/25 p-3.5">
                       <div className="flex items-center gap-1.5 text-xs text-slate-400">
@@ -1397,7 +1914,6 @@ export default function App() {
                       <p className="mt-1.5 text-lg font-bold text-white">{t.hero.focusWindowVal}</p>
                     </div>
                   </div>
-
                   {recommendedHeroPractice && (
                     <div className="mt-5 rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.06] p-4">
                       <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
@@ -1419,13 +1935,12 @@ export default function App() {
               </div>
             </section>
 
-            {/* Быстрый переход по разделам */}
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { page: 'checkin', icon: HeartPulse, title: t.nav.checkin, desc: t.checkin.sectionBadge },
                 { page: 'reaction', icon: Zap, title: t.nav.reaction, desc: t.reaction.sectionBadge },
                 { page: 'practices', icon: Wind, title: t.nav.practices, desc: t.practices.sectionBadge },
-                { page: 'analytics', icon: TrendingUp, title: t.nav.analytics, desc: t.analytics.sectionBadge },
+                { page: 'ai', icon: Bot, title: t.nav.ai, desc: t.ai.sectionBadge },
               ].map((card) => {
                 const Icon = card.icon;
                 return (
@@ -1441,7 +1956,7 @@ export default function App() {
                       <h3 className="mt-4 text-base font-bold text-white">{card.title}</h3>
                       <p className="mt-1 text-xs text-slate-400">{card.desc}</p>
                     </div>
-                    <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 group-hover:translate-x-0.5 transition-transform">
+                    <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-cyan-300 transition-transform group-hover:translate-x-0.5">
                       <span>{t.science.readMore}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </div>
@@ -1452,7 +1967,7 @@ export default function App() {
           </div>
         )}
 
-        {/* СТРАНИЦА 2: CHECK-IN */}
+        {/* CHECK-IN */}
         {currentPage === 'checkin' && (
           <section className="space-y-8">
             <div className="max-w-3xl space-y-2">
@@ -1589,19 +2104,16 @@ export default function App() {
                       <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
                         {t.checkin.resultTitle}
                       </span>
-
                       <div>
                         <p className="text-xs text-slate-400">{t.checkin.resultScore}</p>
                         <p className="text-5xl font-extrabold text-white">{checkinResult.recoveryIndex}</p>
                       </div>
-
                       <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
                         <p className="text-xs font-semibold text-cyan-300">{t.checkin.resultWhy}</p>
                         <p className="mt-1 text-sm text-slate-300">
                           {t.checkin.reasons[checkinResult.recommendedCategory]}
                         </p>
                       </div>
-
                       {checkinResult.practice && (
                         <div className="rounded-2xl border border-cyan-400/25 bg-cyan-400/10 p-4">
                           <p className="text-xs uppercase tracking-wider text-cyan-200">
@@ -1632,7 +2144,7 @@ export default function App() {
           </section>
         )}
 
-        {/* СТРАНИЦА 3: REACTION TEST */}
+        {/* REACTION TEST */}
         {currentPage === 'reaction' && (
           <section className="space-y-8">
             <div className="max-w-3xl space-y-2">
@@ -1647,12 +2159,12 @@ export default function App() {
               <div className="space-y-4 rounded-3xl border border-white/10 bg-white/[0.03] p-6 lg:col-span-5">
                 <div className="flex items-center justify-between text-xs text-slate-400">
                   <span>
-                    {t.reaction.roundLabel} {Math.min(5, reactionRounds.length + (reactionState === 'done' ? 0 : 1))}{' '}
+                    {t.reaction.roundLabel}{' '}
+                    {Math.min(5, reactionRounds.length + (reactionState === 'done' ? 0 : 1))}{' '}
                     {t.reaction.ofLabel} 5
                   </span>
                   <span>{t.reaction.ms}</span>
                 </div>
-
                 <div className="grid grid-cols-5 gap-2">
                   {[0, 1, 2, 3, 4].map((idx) => (
                     <div
@@ -1663,85 +2175,84 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-
                 {reactionState === 'done' && (
-                  <div className="space-y-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4">
-                    <p className="text-xs font-semibold uppercase text-emerald-300">{t.reaction.resultTitle}</p>
-                    <p className="text-3xl font-extrabold text-white">
-                      {avgReactionMs} {t.reaction.ms}
+                  <div className="space-y-3 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 p-4">
+                    <p className="text-xs uppercase tracking-wider text-emerald-300">
+                      {t.reaction.resultTitle}
+                    </p>
+                    <p className="text-4xl font-extrabold text-white">
+                      {avgReactionMs} <span className="text-lg text-slate-300">{t.reaction.ms}</span>
                     </p>
                     <p className="text-xs text-slate-200">
                       {avgReactionMs < 270
                         ? t.reaction.statusFresh
-                        : avgReactionMs < 360
+                        : avgReactionMs < 350
                         ? t.reaction.statusNormal
                         : t.reaction.statusTired}
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-2">
+                    {practices.filter((p) => p.active)[0] && (
                       <button
-                        onClick={startReactionTest}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/15"
+                        onClick={() => openPracticePlayer(practices.filter((p) => p.active)[0])}
+                        className="mt-2 w-full rounded-xl bg-emerald-400 py-2.5 text-xs font-bold text-slate-950"
                       >
-                        <RotateCcw className="h-3.5 w-3.5" />
-                        <span>{t.reaction.retryBtn}</span>
+                        {t.reaction.doRecoveryBtn}
                       </button>
-                      {recommendedHeroPractice && (
-                        <button
-                          onClick={() => openPracticePlayer(recommendedHeroPractice)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 py-2 text-xs font-bold text-slate-950"
-                        >
-                          <Wind className="h-3.5 w-3.5" />
-                          <span>{t.reaction.doRecoveryBtn}</span>
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </div>
                 )}
               </div>
 
               <div className="lg:col-span-7">
-                {reactionState === 'idle' || reactionState === 'done' ? (
-                  <div className="flex min-h-[320px] flex-col items-center justify-center rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center">
-                    <Zap className="mb-4 h-12 w-12 text-amber-300" />
-                    <h2 className="text-2xl font-bold text-white">{t.reaction.idleTitle}</h2>
-                    <p className="mt-2 max-w-md text-sm text-slate-300">{t.reaction.idleDesc}</p>
-                    <button
-                      onClick={startReactionTest}
-                      className="mt-6 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-7 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20"
-                    >
-                      {t.reaction.startBtn}
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleReactionPadClick}
-                    className={`flex min-h-[320px] w-full flex-col items-center justify-center rounded-3xl border p-8 text-center transition ${
-                      reactionState === 'ready'
-                        ? 'border-emerald-300 bg-emerald-500/25 text-emerald-100'
-                        : reactionState === 'early'
-                        ? 'border-rose-400 bg-rose-500/20 text-rose-100'
-                        : 'border-amber-400/40 bg-amber-500/10 text-amber-100'
-                    }`}
-                  >
-                    <span className="text-3xl font-extrabold sm:text-4xl">
-                      {reactionState === 'ready'
-                        ? t.reaction.clickTitle
-                        : reactionState === 'early'
-                        ? t.reaction.tooEarlyTitle
-                        : t.reaction.waitTitle}
-                    </span>
-                    <span className="mt-2 text-sm opacity-90">
-                      {reactionState === 'early' ? t.reaction.tooEarlyDesc : t.reaction.waitDesc}
-                    </span>
-                  </button>
-                )}
+                <button
+                  onClick={handleReactionPadClick}
+                  className={`flex min-h-[280px] w-full flex-col items-center justify-center rounded-3xl border p-8 text-center transition ${
+                    reactionState === 'ready'
+                      ? 'border-emerald-400 bg-emerald-500 text-slate-950 shadow-2xl shadow-emerald-500/30'
+                      : reactionState === 'waiting'
+                      ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                      : reactionState === 'early'
+                      ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                      : 'border-white/10 bg-white/[0.03] text-white hover:border-cyan-400/40'
+                  }`}
+                >
+                  {reactionState === 'idle' && (
+                    <>
+                      <Zap className="mb-3 h-10 w-10 text-amber-300" />
+                      <h3 className="text-xl font-bold">{t.reaction.idleTitle}</h3>
+                      <p className="mt-2 max-w-md text-sm text-slate-400">{t.reaction.idleDesc}</p>
+                      <span className="mt-5 rounded-xl bg-cyan-400 px-6 py-2.5 text-xs font-bold text-slate-950">
+                        {t.reaction.startBtn}
+                      </span>
+                    </>
+                  )}
+                  {reactionState === 'waiting' && (
+                    <>
+                      <h3 className="text-2xl font-bold">{t.reaction.waitTitle}</h3>
+                      <p className="mt-1 text-sm opacity-80">{t.reaction.waitDesc}</p>
+                    </>
+                  )}
+                  {reactionState === 'ready' && (
+                    <h3 className="text-4xl font-black tracking-tight">{t.reaction.clickTitle}</h3>
+                  )}
+                  {reactionState === 'early' && (
+                    <>
+                      <h3 className="text-2xl font-bold">{t.reaction.tooEarlyTitle}</h3>
+                      <p className="mt-2 text-sm opacity-80">{t.reaction.tooEarlyDesc}</p>
+                    </>
+                  )}
+                  {reactionState === 'done' && (
+                    <>
+                      <RotateCcw className="mb-2 h-8 w-8 text-cyan-300" />
+                      <span className="text-sm font-semibold text-cyan-300">{t.reaction.retryBtn}</span>
+                    </>
+                  )}
+                </button>
               </div>
             </div>
           </section>
         )}
 
-        {/* СТРАНИЦА 4: PRACTICES */}
+        {/* PRACTICES */}
         {currentPage === 'practices' && (
           <section className="space-y-8">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -1760,60 +2271,53 @@ export default function App() {
                   { id: 'sleep_debt', label: t.practices.categories.sleep_debt },
                   { id: 'stress', label: t.practices.categories.stress },
                   { id: 'evening', label: t.practices.categories.evening },
-                ].map((tab) => (
+                ].map((f) => (
                   <button
-                    key={tab.id}
-                    onClick={() => setPracticeFilter(tab.id)}
+                    key={f.id}
+                    onClick={() => setPracticeFilter(f.id)}
                     className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
-                      practiceFilter === tab.id
+                      practiceFilter === f.id
                         ? 'bg-cyan-400 text-slate-950'
-                        : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                        : 'border border-white/10 bg-white/5 text-slate-300 hover:text-white'
                     }`}
                   >
-                    {tab.label}
+                    {f.label}
                   </button>
                 ))}
               </div>
             </div>
 
             {filteredPractices.length === 0 ? (
-              <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-12 text-center text-slate-400">
+              <div className="rounded-3xl border border-dashed border-white/15 p-10 text-center text-sm text-slate-400">
                 {t.practices.emptyFilter}
               </div>
             ) : (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {filteredPractices.map((practice) => (
                   <div
                     key={practice.id}
-                    className="flex flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-cyan-400/35"
+                    className="flex flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-cyan-400/40"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full border border-cyan-400/25 bg-cyan-400/10 px-3 py-1 text-[11px] font-semibold text-cyan-200">
-                          {t.practices.categories[practice.category] || practice.category}
+                    <div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-semibold text-cyan-200">
+                          {t.practices.categories[practice.category]}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-xs text-slate-400">
+                        <span className="inline-flex items-center gap-1 text-slate-400">
                           <Clock className="h-3.5 w-3.5" />
                           {practice.duration} {t.practices.min}
                         </span>
                       </div>
-
-                      <h3 className="text-lg font-bold text-white">{getPracticeTitle(practice)}</h3>
-                      <p className="text-sm leading-relaxed text-slate-300">{getPracticeDesc(practice)}</p>
+                      <h3 className="mt-4 text-lg font-bold text-white">{getPracticeTitle(practice)}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-300">{getPracticeDesc(practice)}</p>
                     </div>
-
-                    <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4">
-                      <span className="text-xs text-slate-400">
-                        {practice.rhythm.inhale}-{practice.rhythm.hold}-{practice.rhythm.exhale}s
-                      </span>
-                      <button
-                        onClick={() => openPracticePlayer(practice)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold text-white transition hover:bg-cyan-400 hover:text-slate-950"
-                      >
-                        <Play className="h-3.5 w-3.5" />
-                        <span>{t.practices.startPractice}</span>
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => openPracticePlayer(practice)}
+                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-400/15 py-3 text-xs font-bold text-cyan-200 transition hover:bg-cyan-400 hover:text-slate-950"
+                    >
+                      <Play className="h-4 w-4" />
+                      <span>{t.practices.startPractice}</span>
+                    </button>
                   </div>
                 ))}
               </div>
@@ -1821,7 +2325,158 @@ export default function App() {
           </section>
         )}
 
-        {/* СТРАНИЦА 5: ANALYTICS */}
+        {/* AI ASSISTANT */}
+        {currentPage === 'ai' && (
+          <section className="space-y-6">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-3xl space-y-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                  <Bot className="h-3.5 w-3.5" />
+                  {t.ai.sectionBadge}
+                </span>
+                <h1 className="text-3xl font-bold text-white sm:text-4xl">{t.ai.title}</h1>
+                <p className="text-sm text-slate-300 sm:text-base">{t.ai.subtitle}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setAiSettingsOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  <Settings className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>{t.ai.apiKeyBtn}</span>
+                </button>
+                <button
+                  onClick={() =>
+                    setAiMessages([
+                      {
+                        id: 'welcome_' + Date.now(),
+                        role: 'assistant',
+                        text: t.ai.welcomeMsg,
+                        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                      },
+                    ])
+                  }
+                  className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10"
+                >
+                  {t.ai.clearChat}
+                </button>
+              </div>
+            </div>
+
+            {aiSettingsOpen && (
+              <div className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-4 sm:p-5">
+                <h3 className="text-sm font-bold text-white">{t.ai.apiKeyTitle}</h3>
+                <p className="mt-1 text-xs text-slate-300">{t.ai.apiKeyHint}</p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="password"
+                    value={aiApiKey}
+                    onChange={(e) => setAiApiKey(e.target.value)}
+                    placeholder={t.ai.apiKeyPlaceholder}
+                    className="flex-1 rounded-xl border border-white/10 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <button
+                    onClick={() => {
+                      setAiSettingsOpen(false);
+                      showToast(lang === 'ru' ? 'Настройки AI сохранены' : 'AI sozlamalari saqlandi');
+                    }}
+                    className="rounded-xl bg-cyan-400 px-5 py-2.5 text-xs font-bold text-slate-950"
+                  >
+                    {t.ai.saveKey}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-start gap-2.5 rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-xs text-amber-100">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <span>{t.ai.disclaimer}</span>
+            </div>
+
+            <div className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl">
+              <div className="max-h-[440px] min-h-[320px] space-y-4 overflow-y-auto p-5 sm:p-6">
+                {aiMessages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`flex items-start gap-3 ${
+                      msg.role === 'user' ? 'flex-row-reverse' : 'flex-row'
+                    }`}
+                  >
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                        msg.role === 'user'
+                          ? 'bg-cyan-400 text-slate-950'
+                          : 'border border-cyan-400/30 bg-cyan-400/10 text-cyan-300'
+                      }`}
+                    >
+                      {msg.role === 'user' ? <User className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                    </div>
+                    <div
+                      className={`max-w-[82%] whitespace-pre-line rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                        msg.role === 'user'
+                          ? 'border border-cyan-400/30 bg-cyan-400/20 text-white'
+                          : 'border border-white/10 bg-black/35 text-slate-200'
+                      }`}
+                    >
+                      <p>{msg.text}</p>
+                      <span className="mt-1.5 block text-[10px] text-slate-400">{msg.time}</span>
+                    </div>
+                  </div>
+                ))}
+                {aiLoading && (
+                  <div className="flex items-center gap-3 text-xs text-cyan-300">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-cyan-400/30 bg-cyan-400/10">
+                      <Bot className="h-4 w-4 animate-pulse" />
+                    </div>
+                    <span>{t.ai.thinking}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-white/10 bg-black/20 px-5 py-3">
+                <p className="mb-2 text-[11px] font-medium text-slate-400">{t.ai.quickPromptsTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  {t.ai.quickPrompts.map((prompt, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => handleSendAiMessage(prompt)}
+                      className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 transition hover:border-cyan-400/40 hover:text-white"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendAiMessage();
+                }}
+                className="flex items-center gap-2 border-t border-white/10 bg-[#070b14]/80 p-4"
+              >
+                <input
+                  type="text"
+                  value={aiInput}
+                  onChange={(e) => setAiInput(e.target.value)}
+                  placeholder={t.ai.placeholder}
+                  className="flex-1 rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-cyan-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={aiLoading || !aiInput.trim()}
+                  className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 px-5 py-3 text-sm font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t.ai.sendBtn}</span>
+                </button>
+              </form>
+            </div>
+          </section>
+        )}
+
+        {/* ANALYTICS */}
         {currentPage === 'analytics' && (
           <section className="space-y-8">
             <div className="max-w-3xl space-y-2">
@@ -1831,7 +2486,6 @@ export default function App() {
               <h1 className="text-3xl font-bold text-white sm:text-4xl">{t.analytics.title}</h1>
               <p className="text-sm text-slate-300 sm:text-base">{t.analytics.subtitle}</p>
             </div>
-
             <div className="grid gap-4 md:grid-cols-3">
               {[
                 { title: t.analytics.insight1Title, desc: t.analytics.insight1Desc },
@@ -1847,7 +2501,6 @@ export default function App() {
                 </div>
               ))}
             </div>
-
             <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 sm:p-8">
               <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
                 <h2 className="text-lg font-bold text-white">{t.analytics.chartTitle}</h2>
@@ -1862,7 +2515,6 @@ export default function App() {
                   </span>
                 </div>
               </div>
-
               <div className="grid grid-cols-7 items-end gap-3 pt-4" style={{ height: '240px' }}>
                 {WEEKLY_DATA.map((d) => (
                   <div key={d.dayIdx} className="flex h-full flex-col items-center justify-end gap-2">
@@ -1870,12 +2522,10 @@ export default function App() {
                       <div
                         className="w-3 rounded-t-lg bg-cyan-400/90 transition-all"
                         style={{ height: `${d.recovery}%` }}
-                        title={`${t.analytics.legendRecovery}: ${d.recovery}%`}
                       />
                       <div
                         className="w-3 rounded-t-lg bg-indigo-400/70 transition-all"
                         style={{ height: `${d.load}%` }}
-                        title={`${t.analytics.legendLoad}: ${d.load}%`}
                       />
                     </div>
                     <span className="text-xs font-semibold text-slate-300">{t.analytics.days[d.dayIdx]}</span>
@@ -1891,7 +2541,7 @@ export default function App() {
           </section>
         )}
 
-        {/* СТРАНИЦА 6: SCIENCE */}
+        {/* SCIENCE */}
         {currentPage === 'science' && (
           <section className="space-y-8">
             <div className="max-w-3xl space-y-2">
@@ -1901,7 +2551,6 @@ export default function App() {
               <h1 className="text-3xl font-bold text-white sm:text-4xl">{t.science.title}</h1>
               <p className="text-sm text-slate-300 sm:text-base">{t.science.subtitle}</p>
             </div>
-
             <div className="grid gap-6 md:grid-cols-3">
               {articles.map((article) => (
                 <article
@@ -1927,17 +2576,16 @@ export default function App() {
           </section>
         )}
 
-        {/* СТРАНИЦА 7: PRICING */}
+        {/* PRICING */}
         {currentPage === 'pricing' && (
           <section className="space-y-10">
-            <div className="mx-auto max-w-2xl text-center space-y-2">
+            <div className="mx-auto max-w-2xl space-y-2 text-center">
               <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
                 {t.pricing.sectionBadge}
               </span>
               <h1 className="text-3xl font-bold text-white sm:text-4xl">{t.pricing.title}</h1>
               <p className="text-sm text-slate-300 sm:text-base">{t.pricing.subtitle}</p>
             </div>
-
             <div className="grid gap-6 lg:grid-cols-3">
               {t.pricing.plans.map((plan) => (
                 <div
@@ -1962,7 +2610,6 @@ export default function App() {
                       <span className="text-sm text-slate-400">{t.pricing.perMonth}</span>
                     </div>
                     <p className="mt-3 text-sm text-slate-300">{plan.desc}</p>
-
                     <ul className="mt-6 space-y-2.5 text-sm text-slate-200">
                       {plan.features.map((f, idx) => (
                         <li key={idx} className="flex items-start gap-2">
@@ -1972,7 +2619,6 @@ export default function App() {
                       ))}
                     </ul>
                   </div>
-
                   <button
                     onClick={() => setLeadForm((prev) => ({ ...prev, plan: plan.name }))}
                     className={`mt-7 w-full rounded-2xl py-3 text-sm font-semibold transition ${
@@ -2026,7 +2672,7 @@ export default function App() {
               </div>
               <button
                 type="submit"
-                className="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-3.5 text-sm font-bold text-slate-950"
+                className="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-cyan-500/20 hover:brightness-110"
               >
                 {t.pricing.submitLead}
               </button>
@@ -2034,8 +2680,8 @@ export default function App() {
           </section>
         )}
 
-        {/* СТРАНИЦА 8: ADMIN CRUD */}
-        {currentPage === 'admin' && (
+        {/* ADMIN CRUD */}
+        {currentPage === 'admin' && isAdmin && (
           <section className="space-y-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="space-y-1">
@@ -2046,7 +2692,6 @@ export default function App() {
                 <h1 className="text-3xl font-bold text-white">{t.admin.title}</h1>
                 <p className="max-w-3xl text-sm text-slate-300">{t.admin.subtitle}</p>
               </div>
-
               <button
                 onClick={() => navigateTo('home')}
                 className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
@@ -2056,7 +2701,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* KPI */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 { label: t.admin.kpiPractices, value: practices.filter((p) => p.active).length },
@@ -2071,7 +2715,6 @@ export default function App() {
               ))}
             </div>
 
-            {/* Вкладки CRUD */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
               <div className="flex flex-wrap gap-2">
                 {[
@@ -2092,7 +2735,6 @@ export default function App() {
                   </button>
                 ))}
               </div>
-
               {adminTab === 'practices' && (
                 <button
                   onClick={openCreatePractice}
@@ -2154,7 +2796,6 @@ export default function App() {
                             <button
                               onClick={() => openEditPractice(p)}
                               className="rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:border-cyan-400/40"
-                              title="Edit"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -2166,7 +2807,11 @@ export default function App() {
                                   : 'border-white/10 bg-white/5 text-rose-300 hover:border-rose-400/40'
                               }`}
                             >
-                              {confirmDeleteId === p.id ? t.admin.confirmDeleteHint : <Trash2 className="h-3.5 w-3.5" />}
+                              {confirmDeleteId === p.id ? (
+                                t.admin.confirmDeleteHint
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
                             </button>
                           </div>
                         </td>
@@ -2213,7 +2858,11 @@ export default function App() {
                                   : 'border-white/10 bg-white/5 text-rose-300 hover:border-rose-400/40'
                               }`}
                             >
-                              {confirmDeleteId === a.id ? t.admin.confirmDeleteHint : <Trash2 className="h-3.5 w-3.5" />}
+                              {confirmDeleteId === a.id ? (
+                                t.admin.confirmDeleteHint
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
                             </button>
                           </div>
                         </td>
@@ -2382,7 +3031,6 @@ export default function App() {
                     <p className="mt-1 text-4xl font-extrabold text-white">{breathingPhaseInfo.secLeft}s</p>
                   </div>
                 </div>
-
                 <div className="flex gap-3">
                   <button
                     onClick={() => setIsPaused((prev) => !prev)}
@@ -2460,11 +3108,14 @@ export default function App() {
               <h3 className="text-lg font-bold text-white">
                 {editingPractice ? t.admin.editPracticeTitle : t.admin.createPracticeTitle}
               </h3>
-              <button type="button" onClick={() => setPracticeModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setPracticeModalOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
-
             <div className="grid gap-3 sm:grid-cols-2">
               <input
                 required
@@ -2481,7 +3132,6 @@ export default function App() {
                 className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
               />
             </div>
-
             <textarea
               required
               rows={2}
@@ -2498,53 +3148,68 @@ export default function App() {
               onChange={(e) => setPracticeDraft((p) => ({ ...p, descUz: e.target.value }))}
               className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
             />
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-              <select
-                value={practiceDraft.category}
-                onChange={(e) => setPracticeDraft((p) => ({ ...p, category: e.target.value }))}
-                className="col-span-2 rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-xs text-white sm:col-span-1"
-              >
-                <option value="overload">{t.practices.categories.overload}</option>
-                <option value="sleep_debt">{t.practices.categories.sleep_debt}</option>
-                <option value="stress">{t.practices.categories.stress}</option>
-                <option value="evening">{t.practices.categories.evening}</option>
-              </select>
-              <input
-                type="number"
-                min="1"
-                value={practiceDraft.duration}
-                onChange={(e) => setPracticeDraft((p) => ({ ...p, duration: e.target.value }))}
-                placeholder={t.admin.form.duration}
-                className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                type="number"
-                min="2"
-                value={practiceDraft.inhale}
-                onChange={(e) => setPracticeDraft((p) => ({ ...p, inhale: e.target.value }))}
-                placeholder={t.admin.form.inhale}
-                className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                type="number"
-                min="0"
-                value={practiceDraft.hold}
-                onChange={(e) => setPracticeDraft((p) => ({ ...p, hold: e.target.value }))}
-                placeholder={t.admin.form.hold}
-                className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-white"
-              />
-              <input
-                type="number"
-                min="2"
-                value={practiceDraft.exhale}
-                onChange={(e) => setPracticeDraft((p) => ({ ...p, exhale: e.target.value }))}
-                placeholder={t.admin.form.exhale}
-                className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-xs text-white"
-              />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">{t.admin.form.category}</label>
+                <select
+                  value={practiceDraft.category}
+                  onChange={(e) => setPracticeDraft((p) => ({ ...p, category: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+                >
+                  <option value="overload">{t.practices.categories.overload}</option>
+                  <option value="sleep_debt">{t.practices.categories.sleep_debt}</option>
+                  <option value="stress">{t.practices.categories.stress}</option>
+                  <option value="evening">{t.practices.categories.evening}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">{t.admin.form.duration}</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="30"
+                  value={practiceDraft.duration}
+                  onChange={(e) => setPracticeDraft((p) => ({ ...p, duration: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
             </div>
-
-            <label className="flex items-center gap-2 text-xs text-slate-200">
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">{t.admin.form.inhale}</label>
+                <input
+                  type="number"
+                  min="2"
+                  max="12"
+                  value={practiceDraft.inhale}
+                  onChange={(e) => setPracticeDraft((p) => ({ ...p, inhale: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">{t.admin.form.hold}</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="12"
+                  value={practiceDraft.hold}
+                  onChange={(e) => setPracticeDraft((p) => ({ ...p, hold: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-slate-400">{t.admin.form.exhale}</label>
+                <input
+                  type="number"
+                  min="2"
+                  max="15"
+                  value={practiceDraft.exhale}
+                  onChange={(e) => setPracticeDraft((p) => ({ ...p, exhale: e.target.value }))}
+                  className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white"
+                />
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
               <input
                 type="checkbox"
                 checked={practiceDraft.active}
@@ -2553,7 +3218,6 @@ export default function App() {
               />
               <span>{t.admin.form.active}</span>
             </label>
-
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -2562,7 +3226,10 @@ export default function App() {
               >
                 {t.admin.form.cancel}
               </button>
-              <button type="submit" className="rounded-xl bg-cyan-400 px-5 py-2 text-xs font-bold text-slate-950">
+              <button
+                type="submit"
+                className="rounded-xl bg-cyan-400 px-5 py-2 text-xs font-bold text-slate-950"
+              >
                 {t.admin.form.save}
               </button>
             </div>
@@ -2581,12 +3248,15 @@ export default function App() {
               <h3 className="text-lg font-bold text-white">
                 {editingArticle ? t.admin.editArticleTitle : t.admin.createArticleTitle}
               </h3>
-              <button type="button" onClick={() => setArticleModalOpen(false)} className="text-slate-400 hover:text-white">
+              <button
+                type="button"
+                onClick={() => setArticleModalOpen(false)}
+                className="text-slate-400 hover:text-white"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <input
                 required
                 placeholder={t.admin.form.tagRu}
@@ -2601,16 +3271,7 @@ export default function App() {
                 onChange={(e) => setArticleDraft((a) => ({ ...a, tagUz: e.target.value }))}
                 className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
               />
-              <input
-                type="number"
-                min="1"
-                placeholder={t.admin.form.readTime}
-                value={articleDraft.readTime}
-                onChange={(e) => setArticleDraft((a) => ({ ...a, readTime: e.target.value }))}
-                className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
-              />
             </div>
-
             <div className="grid gap-3 sm:grid-cols-2">
               <input
                 required
@@ -2627,10 +3288,9 @@ export default function App() {
                 className="rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
               />
             </div>
-
             <textarea
               required
-              rows={3}
+              rows={2}
               placeholder={t.admin.form.descRu}
               value={articleDraft.descRu}
               onChange={(e) => setArticleDraft((a) => ({ ...a, descRu: e.target.value }))}
@@ -2638,13 +3298,23 @@ export default function App() {
             />
             <textarea
               required
-              rows={3}
+              rows={2}
               placeholder={t.admin.form.descUz}
               value={articleDraft.descUz}
               onChange={(e) => setArticleDraft((a) => ({ ...a, descUz: e.target.value }))}
               className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
             />
-
+            <div>
+              <label className="mb-1 block text-xs text-slate-400">{t.admin.form.readTime}</label>
+              <input
+                type="number"
+                min="1"
+                max="30"
+                value={articleDraft.readTime}
+                onChange={(e) => setArticleDraft((a) => ({ ...a, readTime: e.target.value }))}
+                className="w-full rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white"
+              />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
@@ -2653,7 +3323,10 @@ export default function App() {
               >
                 {t.admin.form.cancel}
               </button>
-              <button type="submit" className="rounded-xl bg-cyan-400 px-5 py-2 text-xs font-bold text-slate-950">
+              <button
+                type="submit"
+                className="rounded-xl bg-cyan-400 px-5 py-2 text-xs font-bold text-slate-950"
+              >
                 {t.admin.form.save}
               </button>
             </div>
