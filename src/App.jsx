@@ -13,33 +13,21 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Search,
-  BarChart3,
   Clock,
   Sparkles,
   ArrowRight,
-  Globe,
-  Sliders,
   BookOpen,
-  Users,
   X,
   Check,
-  TrendingUp,
-  Coffee,
-  BatteryCharging,
   Award,
-  ChevronRight,
   HeartPulse,
   Wind,
   Menu,
   LayoutDashboard,
   Mail,
   KeyRound,
-  LogIn,
-  UserPlus,
   LogOut,
   Lock,
-  MessageSquare,
   Send,
   Bot,
   User,
@@ -1705,24 +1693,26 @@ export default function App() {
         </div>
       )}
 
-      {/* Шапка */}
+      {/* Шапка (всё в одну строку без переносов) */}
       <header className="sticky top-0 z-40 border-b border-white/10 bg-[#070b14]/85 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <button
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-3 text-left transition hover:opacity-90"
+            className="flex shrink-0 items-center gap-3 text-left transition hover:opacity-90"
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/20">
               <Brain className="h-5 w-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="shrink-0">
+              <div className="flex items-center gap-2 whitespace-nowrap">
                 <span className="text-base font-bold tracking-tight text-white">{t.brandName}</span>
                 <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-200">
                   MVP
                 </span>
               </div>
-              <p className="hidden text-[11px] text-slate-400 sm:block">{t.brandTagline}</p>
+              <p className="hidden whitespace-nowrap text-[11px] text-slate-400 xl:block">
+                {t.brandTagline}
+              </p>
             </div>
           </button>
 
@@ -1732,7 +1722,7 @@ export default function App() {
                 <button
                   key={item.id}
                   onClick={() => navigateTo(item.id)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
                     currentPage === item.id
                       ? 'border border-cyan-400/30 bg-cyan-400/15 text-cyan-200'
                       : 'border border-transparent text-slate-300 hover:bg-white/5 hover:text-white'
@@ -1744,11 +1734,11 @@ export default function App() {
             </nav>
           )}
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-xl border border-white/10 bg-white/5 p-0.5">
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center rounded-xl border border-white/10 bg-white/5 p-0.5">
               <button
                 onClick={() => setLang('ru')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   lang === 'ru' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -1756,7 +1746,7 @@ export default function App() {
               </button>
               <button
                 onClick={() => setLang('uz')}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   lang === 'uz' ? 'bg-cyan-400 text-slate-950' : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -1764,23 +1754,23 @@ export default function App() {
               </button>
             </div>
 
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="max-w-[140px] truncate rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200">
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <span className="max-w-[140px] truncate whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200">
                 {currentUser.name}
               </span>
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-1 rounded-xl border border-rose-400/30 bg-rose-400/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-400/20"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-rose-400/30 bg-rose-400/10 px-2.5 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-400/20"
                 title={t.nav.logout}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden xl:inline">{t.nav.logout}</span>
               </button>
             </div>
 
             <button
               onClick={() => navigateTo(currentPage === 'admin' ? 'home' : 'admin')}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                 currentPage === 'admin'
                   ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-300'
                   : isAdmin
@@ -1791,15 +1781,15 @@ export default function App() {
             >
               {currentPage === 'admin' ? (
                 <>
-                  <LayoutDashboard className="h-3.5 w-3.5" />
+                  <LayoutDashboard className="h-3.5 w-3.5 shrink-0" />
                   <span className="hidden sm:inline">{t.nav.clientMode}</span>
                 </>
               ) : (
                 <>
                   {isAdmin ? (
-                    <Shield className="h-3.5 w-3.5 text-cyan-300" />
+                    <Shield className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
                   ) : (
-                    <Lock className="h-3.5 w-3.5 text-slate-400" />
+                    <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   )}
                   <span className="hidden sm:inline">{t.nav.admin}</span>
                 </>
@@ -1808,7 +1798,7 @@ export default function App() {
 
             <button
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-200 lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-slate-200 lg:hidden"
               aria-label="Menu"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
