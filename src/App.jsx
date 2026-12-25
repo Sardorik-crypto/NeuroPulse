@@ -974,6 +974,159 @@ export default function App() {
     }
   };
 
+  // Недостающие состояния данных и уведомлений
+  const [practices, setPractices] = useState(INITIAL_PRACTICES);
+  const [articles, setArticles] = useState(INITIAL_ARTICLES);
+  const [checkins, setCheckins] = useState(INITIAL_CHECKINS);
+  const [leads, setLeads] = useState(INITIAL_LEADS);
+  const [toast, setToast] = useState('');
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3500);
+  };
+
+  const navigateTo = (page) => {
+    if (page === 'admin' && !isAdmin) {
+      showToast(t.auth.adminOnlyError);
+      if (!currentUser) openAuthModal('login');
+      return;
+    }
+    setCurrentPage(page);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleVerifyCode = (e) => {
+    e.preventDefault();
+    if (verificationInput.trim() !== generatedCode) {
+      setAuthError(t.auth.invalidCode);
+      return;
+    }
+    const cleanedEmail = authEmail.trim().toLowerCase();
+    const userObj = {
+      email: cleanedEmail,
+      name: authName.trim() || cleanedEmail.split('@')[0],
+      isAdmin: cleanedEmail === ADMIN_EMAIL.toLowerCase(),
+    };
+    setCurrentUser(userObj);
+    setAuthModalOpen(false);
+    setAuthStep('form');
+    setAuthError('');
+    showToast(t.auth.loginSuccess);
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    setCurrentPage('home');
+    showToast(t.auth.logoutSuccess);
+  };
+
+  // Чек-ин состояния
+  const [checkinForm, setCheckinForm] = useState({
+    timeOfDay: 'afternoon',
+    sleepHours: 7,
+    sleepQuality: 4,
+    cognitiveLoad: 3,
+    stressLevel: 3,
+  });
+  const [checkinResult, setCheckinResult] = useState(null);
+
+  const latestCheckin = checkins[0] || INITIAL_CHECKINS[0];
+  const currentRecoveryIndex = latestCheckin.recoveryIndex;
+  const avgIndex = useMemo(() => {
+    if (!checkins.length) return 0;
+    return Math.round(checkins.reduce((acc, c) => acc + c.recoveryIndex, 0) / checkins.length);
+  }, [checkins]);
+
+  const handleCheckinSubmit = (e) => {
+    e.preventDefault();
+    const score = Math.max(
+      15,
+      Math.min(
+        98,
+        Math.round(
+          checkinForm.sleepHours * 6 +
+            checkinForm.sleepQuality * 8 -
+            checkinForm.cognitiveLoad * 6 -
+            checkinForm.stressLevel * 5 +
+            35
+        )
+      )
+    );
+    let recCat = 'overload';
+    if (checkinForm.timeOfDay === 'evening') recCat = 'evening';
+    else if (checkinForm.stressLevel >= 4) recCat = 'stress';
+    else if (checkinForm.sleepHours < 6.5 || checkinForm.sleepQuality <= 2) recCat = 'sleep_debt';
+
+    const recommendedPractice =
+      practices.find((p) => p.active && p.category === recCat) ||
+      practices.find((p) => p.active) ||
+      practices[0];
+
+    const now = new Date();
+    const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now
+      .getMinutes()
+      .toString()
+      .padStart(2, '0')}`;
+
+    const newCheckin = {
+      id: 'c_' + Date.now(),
+      ...checkinForm,
+      recoveryIndex: score,
+      recommendedCategory: recCat,
+      timestamp: lang === 'ru' ? `Сегодня, ${timeStr}` : `Bugun, ${timeStr}`,
+    };
+
+    setCheckins((prev) => [newCheckin, ...prev]);
+    setCheckinResult({ ...newCheckin, practice: recommendedPractice });
+    showToast(t.checkin.savedToast);
+  };
+
+  // Тест реакции
+  const [reactionState, setReactionState] = useState('idle'); // idle | waiting | go | tooEarly | done
+  const [reactionRounds, setReactionRounds] = useState([]);
+  const reactionStartRef = useRef(0);
+  const reactionTimerRef = useRef(null);
+
+  const startReactionRound = () => {
+    clearTimeout(reactionTimerRef.current);
+    setReactionState('waiting');
+    const delay = 1400 + Math.random() * 2200;
+    reactionTimerRef.current = setTimeout(() => {
+      reactionStartRef.current = performance.now();
+      setReactionState('go');
+    }, delay);
+  };
+
+  const handleReactionStart = () => {
+    setReactionRounds([]);
+    startReactionRound();
+  };
+
+  const handleReactionPadClick = () => {
+    if (reactionState === 'idle' || reactionState === 'done') return;
+    if (reactionState === 'waiting') {
+      clearTimeout(reactionTimerRef.current);
+      setReactionState('tooEarly');
+      return;
+    }
+    if (reactionState === 'tooEarly') {
+      startReactionRound();
+      return;
+    }
+    if (reactionState === 'go') {
+      const ms = Math.round(performance.now() - reactionStartRef.current);
+      const next = [...reactionRounds, ms];
+      setReactionRounds(next);
+      if (next.length >= 5) {
+        setReactionState('done');
+      } else {
+        startReactionRound();
+      }
+    }
+  };
+
   useEffect(() => {
     return () => clearTimeout(reactionTimerRef.current);
   }, []);
@@ -1159,6 +1312,101 @@ export default function App() {
   const [articleDraft, setArticleDraft] = useState({
     tagRu: '',
     tagUz: '',
+    titleRu: '',
+    titleUz: '',
+    descRu: '',
+    descUz: '',
+    readTime: 3,
+  });
+
+  const openCreateArticle = () => {
+    setEditingArticle(null);
+    setArticleDraft({
+      tagRu: '',
+      tagUz: '',
+      titleRu: '',
+      titleUz: '',
+      descRu: '',
+      descUz: '',
+      readTime: 3,
+    });
+    setArticleModalOpen(true);
+  };
+
+  const openEditArticle = (item) => {
+    setEditingArticle(item);
+    setArticleDraft({
+      tagRu: item.tagRu,
+      tagUz: item.tagUz,
+      titleRu: item.titleRu,
+      titleUz: item.titleUz,
+      descRu: item.descRu,
+      descUz: item.descUz,
+      readTime: item.readTime,
+    });
+    setArticleModalOpen(true);
+  };
+
+  const saveArticleCrud = (e) => {
+    e.preventDefault();
+    const payload = {
+      id: editingArticle ? editingArticle.id : 'a_' + Date.now(),
+      tagRu: articleDraft.tagRu.trim() || 'Нейронаука',
+      tagUz: articleDraft.tagUz.trim() || 'Neyroilm',
+      titleRu: articleDraft.titleRu.trim() || 'Новая статья',
+      titleUz: articleDraft.titleUz.trim() || 'Yangi maqola',
+      descRu: articleDraft.descRu.trim(),
+      descUz: articleDraft.descUz.trim(),
+      readTime: Math.max(1, Number(articleDraft.readTime) || 3),
+    };
+    if (editingArticle) {
+      setArticles((prev) => prev.map((a) => (a.id === editingArticle.id ? payload : a)));
+    } else {
+      setArticles((prev) => [payload, ...prev]);
+    }
+    setArticleModalOpen(false);
+    setEditingArticle(null);
+    showToast(lang === 'ru' ? 'Статья сохранена!' : 'Maqola saqlandi!');
+  };
+
+  const deleteArticleCrud = (id) => {
+    if (confirmDeleteId !== id) {
+      setConfirmDeleteId(id);
+      setTimeout(() => setConfirmDeleteId((prev) => (prev === id ? null : prev)), 3000);
+      return;
+    }
+    setArticles((prev) => prev.filter((a) => a.id !== id));
+    setConfirmDeleteId(null);
+    showToast(lang === 'ru' ? 'Статья удалена' : 'Maqola o‘chirildi');
+  };
+
+  const cycleLeadStatus = (id) => {
+    const order = ['new', 'contacted', 'done'];
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id !== id) return l;
+        const nextStatus = order[(order.indexOf(l.status) + 1) % order.length];
+        return { ...l, status: nextStatus };
+      })
+    );
+  };
+
+  const deleteLead = (id) => {
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+  };
+
+  const deleteCheckinLog = (id) => {
+    setCheckins((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const filteredPractices = useMemo(() => {
+    return practices.filter((p) => {
+      if (!p.active) return false;
+      if (practiceFilter === 'all') return true;
+      return p.category === practiceFilter;
+    });
+  }, [practices, practiceFilter]);
+
   const buildLocalAiReply = (query) => {
     const q = query.toLowerCase();
     if (lang === 'uz') {
@@ -1201,7 +1449,7 @@ export default function App() {
     };
 
     setAiMessages((prev) => [...prev, userMsg]);
-    setAiInput('');
+    if (typeof customText !== 'string') setAiInput('');
     setAiLoading(true);
 
     try {
@@ -2010,6 +2258,183 @@ export default function App() {
                 </div>
 
                 {reactionState === 'done' && (
+                  <div className="space-y-3 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                      {t.reaction.resultTitle}
+                    </p>
+                    <p className="text-3xl font-extrabold text-white">
+                      {avgReactionMs} <span className="text-base font-medium text-slate-300">{t.reaction.ms}</span>
+                    </p>
+                    <p className="text-xs text-slate-200">
+                      {t.reaction.fatigueStatus}:{' '}
+                      <strong className="text-emerald-200">
+                        {avgReactionMs <= 280
+                          ? t.reaction.statusFresh
+                          : avgReactionMs <= 380
+                          ? t.reaction.statusNormal
+                          : t.reaction.statusTired}
+                      </strong>
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      <button
+                        onClick={handleReactionStart}
+                        className="rounded-xl border border-white/15 bg-white/10 px-4 py-2 text-xs font-semibold text-white"
+                      >
+                        {t.reaction.retryBtn}
+                      </button>
+                      <button
+                        onClick={() => navigateTo('practices')}
+                        className="rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950"
+                      >
+                        {t.reaction.doRecoveryBtn}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7">
+                <button
+                  type="button"
+                  onClick={handleReactionPadClick}
+                  className={`flex min-h-[280px] w-full flex-col items-center justify-center rounded-3xl border p-8 text-center transition ${
+                    reactionState === 'go'
+                      ? 'border-emerald-300 bg-emerald-500 text-slate-950 shadow-2xl shadow-emerald-500/30'
+                      : reactionState === 'waiting'
+                      ? 'border-amber-400/40 bg-amber-500/15 text-amber-100'
+                      : reactionState === 'tooEarly'
+                      ? 'border-rose-400/50 bg-rose-500/20 text-rose-100'
+                      : 'border-white/15 bg-white/[0.04] text-white hover:border-cyan-400/40'
+                  }`}
+                >
+                  {reactionState === 'idle' && (
+                    <div className="space-y-4">
+                      <Zap className="mx-auto h-12 w-12 text-amber-300" />
+                      <h2 className="text-2xl font-bold">{t.reaction.idleTitle}</h2>
+                      <p className="mx-auto max-w-md text-sm text-slate-300">{t.reaction.idleDesc}</p>
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleReactionStart();
+                        }}
+                        className="inline-flex rounded-2xl bg-cyan-400 px-6 py-3 text-sm font-bold text-slate-950"
+                      >
+                        {t.reaction.startBtn}
+                      </span>
+                    </div>
+                  )}
+                  {reactionState === 'waiting' && (
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-bold">{t.reaction.waitTitle}</h2>
+                      <p className="text-sm opacity-80">{t.reaction.waitDesc}</p>
+                    </div>
+                  )}
+                  {reactionState === 'go' && (
+                    <h2 className="text-4xl font-extrabold tracking-tight">{t.reaction.clickTitle}</h2>
+                  )}
+                  {reactionState === 'tooEarly' && (
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-bold">{t.reaction.tooEarlyTitle}</h2>
+                      <p className="text-sm opacity-90">{t.reaction.tooEarlyDesc}</p>
+                    </div>
+                  )}
+                  {reactionState === 'done' && (
+                    <div className="space-y-4">
+                      <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" />
+                      <h2 className="text-2xl font-bold">
+                        {avgReactionMs} {t.reaction.ms}
+                      </h2>
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleReactionStart();
+                        }}
+                        className="inline-flex rounded-2xl bg-cyan-400 px-6 py-3 text-sm font-bold text-slate-950"
+                      >
+                        {t.reaction.retryBtn}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* СТРАНИЦА 4: PRACTICES */}
+        {currentPage === 'practices' && (
+          <section className="space-y-8">
+            <div className="max-w-3xl space-y-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+                {t.practices.sectionBadge}
+              </span>
+              <h1 className="text-3xl font-bold text-white sm:text-4xl">{t.practices.title}</h1>
+              <p className="text-sm text-slate-300 sm:text-base">{t.practices.subtitle}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => setPracticeFilter('all')}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  practiceFilter === 'all'
+                    ? 'bg-cyan-400 text-slate-950'
+                    : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                {t.practices.filterAll}
+              </button>
+              {['overload', 'sleep_debt', 'stress', 'evening'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setPracticeFilter(cat)}
+                  className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                    practiceFilter === cat
+                      ? 'bg-cyan-400 text-slate-950'
+                      : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {t.practices.categories[cat]}
+                </button>
+              ))}
+            </div>
+
+            {filteredPractices.length === 0 ? (
+              <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-10 text-center text-sm text-slate-400">
+                {t.practices.emptyFilter}
+              </div>
+            ) : (
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredPractices.map((practice) => (
+                  <div
+                    key={practice.id}
+                    className="flex flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.03] p-6 transition hover:border-cyan-400/40"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-semibold text-cyan-200">
+                          {t.practices.categories[practice.category]}
+                        </span>
+                        <span className="text-slate-400">
+                          {practice.duration} {t.practices.min}
+                        </span>
+                      </div>
+                      <h2 className="text-lg font-bold text-white">{getPracticeTitle(practice)}</h2>
+                      <p className="text-sm leading-relaxed text-slate-300">{getPracticeDesc(practice)}</p>
+                    </div>
+                    <button
+                      onClick={() => openPracticePlayer(practice)}
+                      className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cyan-400/15 py-3 text-xs font-bold text-cyan-200 border border-cyan-400/30 hover:bg-cyan-400 hover:text-slate-950 transition"
+                    >
+                      <Play className="h-4 w-4" />
+                      <span>{t.practices.startPractice}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* СТРАНИЦА 4.5: AI-АССИСТЕНТ */}
         {currentPage === 'ai' && (
           <section className="space-y-6">
